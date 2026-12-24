@@ -298,7 +298,7 @@ The [shipped configuration](honk/files/config.dae) enables `password_auth` and
 It sets `data_dir` to `/etc/honk/data`, which the package's
 [sysupgrade keep rule](honk/Makefile#L115-L116) preserves through
 `/lib/upgrade/keep.d/honk`.
-See the [doona quick start](https://doona.daeuniverse.org/en/quick-start.html)
+See the [doona quick start](https://daeuniverse.org/doona/quick-start)
 for UI instructions.
 Report UI problems to [doona](https://github.com/Zakkaus/doona/issues)
 and engine problems to [honk](https://github.com/daeuniverse/honk/issues).
