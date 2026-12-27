@@ -30,6 +30,7 @@ build steps and [Provenance](#provenance) for their sources.
 ├── .github/workflows/build-vmlinux-btf.yml  # the only workflow
 ├── vmlinux-btf/  # OpenWrt package "vmlinux-btf": Makefile (prebuilt blob)
 ├── vmlinux-btf-builtin/  # OpenWrt package "vmlinux-btf-builtin": Makefile (empty)
+├── honk-geodata/ # OpenWrt packages "honk-geodata" and "honk-geodata-none": Makefile (empty)
 ├── dae/          # OpenWrt package "dae":  Makefile + build.sh + files/ (init, UCI)
 ├── honk/         # OpenWrt package "honk": Makefile + build.sh + files/ (init, UCI, config)
 ├── luci-lib-daeuniverse/  # the LuCI page shared by both apps, and its translations
@@ -74,6 +75,7 @@ instead of `vmlinux-btf`.
 | `vmlinux-btf-builtin-<version>.apk` | Empty, architecture-independent OpenWrt package. Provides `vmlinux-btf` on a kernel with its own BTF (ImmortalWrt), where `vmlinux-btf` does not install. | [`vmlinux-btf-builtin/Makefile`](vmlinux-btf-builtin/Makefile) |
 | `<openwrt_version>-dae-2.1.3-<openwrt_arch>.apk` | OpenWrt package `dae` 2.1.3. Installs `/usr/bin/dae`, a procd init script and `/etc/config/dae`. | [daeuniverse/dae](https://github.com/daeuniverse/dae) tag `v2.1.3`, built by [`dae/Makefile`](dae/Makefile) |
 | `<openwrt_version>-honk-0.1.0_beta8-<openwrt_arch>.apk` | OpenWrt package `honk` 0.1.0_beta8. Installs `/usr/bin/honk-core` with all features and the embedded doona UI, a procd init script and `/etc/config/honk`. | [daeuniverse/honk](https://github.com/daeuniverse/honk) tag `v0.1.0-beta.8`, built by [`honk/Makefile`](honk/Makefile) |
+| `honk-geodata-<version>.apk`, `honk-geodata-none-<version>.apk` | Empty, architecture-independent OpenWrt packages. honk depends on the first, which brings the packaged geo data; the second takes its place to leave the data out. | [`honk-geodata/Makefile`](honk-geodata/Makefile) |
 | `public-key.pem` | Public key for verifying every `.apk` asset in the release | [`keys/public-key.pem`](keys/public-key.pem), see [Verifying the packages](#verifying-the-packages) |
 
 Both engine packages install `/etc/init.d/<name>`, `/etc/config/<name>` and
@@ -154,7 +156,7 @@ Install the `dae` and `honk` package files with apk too:
 
 ```sh
 apk add 25.12.6-dae-2.1.3-aarch64_cortex-a76.apk
-apk add 25.12.6-honk-0.1.0_beta8-aarch64_cortex-a76.apk
+apk add 25.12.6-honk-0.1.0_beta8-aarch64_cortex-a76.apk honk-geodata-1-r1.apk
 ```
 
 <a id="local-package-pin"></a>
@@ -169,8 +171,23 @@ again in the same `apk add` command.
 
 For signature checks, see [Verifying the packages](#verifying-the-packages).
 Both engines depend on `v2ray-geoip` and `v2ray-geosite` from the OpenWrt
-packages feed. They link `/usr/share/v2ray/geoip.dat` and `geosite.dat` into
-`/usr/share/dae` and `/usr/share/honk`, where each program looks for them.
+packages feed, honk through the empty `honk-geodata`. They link
+`/usr/share/v2ray/geoip.dat` and `geosite.dat` into `/usr/share/dae` and
+`/usr/share/honk`, where each program looks for them.
+
+honk updates the files that its configuration uses into its data directory
+(`/etc/honk/data`). Once both files are there, the packaged copy can go:
+
+```sh
+apk add honk-geodata-none@daeuniverse
+```
+
+apk then removes `honk-geodata`, `v2ray-geoip` and `v2ray-geosite`, but keeps
+the last two if dae needs them. If one of the three was installed by name or
+from a file, first run `apk del honk-geodata v2ray-geoip v2ray-geosite`, which
+only drops the name while honk still needs the package.
+`apk add v2ray-geoip v2ray-geosite` brings the data back.
+
 apk also installs honk's `libstdcpp` and kernel module dependencies.
 
 ## Verifying the packages
@@ -338,7 +355,7 @@ instructions in English, Simplified Chinese and Traditional Chinese.
 The feed uses this layout:
 
 ```
-<series>/packages/<openwrt_arch>/                       dae, honk, the LuCI apps, vmlinux-btf-builtin
+<series>/packages/<openwrt_arch>/                       dae, honk, the LuCI apps, vmlinux-btf-builtin, honk-geodata
 <series>/kmods/<release>/<target>/<subtarget>/          vmlinux-btf
 public-key.pem                                          key of every packages.adb
 ```
@@ -408,7 +425,7 @@ service pages reload dae or honk when the upgrade finishes; a reload keeps
 established connections. honk also refreshes the geo data itself, by default
 once a day, and writes it into its data directory, which takes precedence over
 the packaged files from then on, so for honk these two packages are only the
-first copy.
+first copy, which `honk-geodata-none` removes.
 
 The service pages let you select packages before starting a background upgrade.
 The dialog shows live output and reconnects after rpcd reloads; reopening the page
@@ -463,7 +480,7 @@ flowchart LR
   K["build (one per target)<br/>SDK kernel headers + SDK toolchain<br/>stubs → DWARF → pahole → BTF blob<br/>+ vmlinux-btf package"]
   D["dae 2.1.3 (one per OpenWrt arch)<br/>Go, clang for the eBPF objects"]
   H["honk 0.1.0_beta8 (one per OpenWrt arch)<br/>Rust, full features + embedded doona UI,<br/>eBPF object + BoringSSL via the SDK gcc/g++"]
-  L["luci<br/>the LuCI apps and vmlinux-btf-builtin,<br/>built once (all architectures)"]
+  L["luci<br/>the LuCI apps and the empty packages,<br/>built once (all architectures)"]
   R["release<br/>group by kernel version,<br/>one Release per version"]
   F["feed<br/>signed apk repositories<br/>+ landing page on the mirror"]
   P --> K
@@ -570,8 +587,9 @@ It uploads assets with `--clobber` and includes `public-key.pem` for signature
 verification without cloning the repository.
 Every group also gets the kernel-independent `dae`/`honk` packages.
 
-**luci**: builds `luci-lib-daeuniverse`, `luci-app-dae`, `luci-app-honk` and
-`vmlinux-btf-builtin` with the x86_64 SDK and its `base` and `luci` feeds.
+**luci**: builds `luci-lib-daeuniverse`, `luci-app-dae`, `luci-app-honk`,
+`vmlinux-btf-builtin` and `honk-geodata` with the x86_64 SDK and its `base` and
+`luci` feeds.
 These packages contain only JavaScript, JSON, translations or no files,
 so one build serves all architectures.
 

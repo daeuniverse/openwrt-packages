@@ -63,6 +63,9 @@ name: Build vmlinux (BTF)
 #   vmlinux-btf-builtin/ - package "vmlinux-btf-builtin", architecture
 #           independent and empty: provides vmlinux-btf on a kernel with its
 #           own BTF (ImmortalWrt), where vmlinux-btf does not install
+#   honk-geodata/ - packages "honk-geodata" and "honk-geodata-none",
+#           architecture independent and empty: the dependency of honk that
+#           brings the packaged geo data, and the one that leaves it out
 #   dae/  - package "dae", one per architecture: Go, statically linked
 #           (CGO_ENABLED=0); no target C compiler is involved, its eBPF objects
 #           are compiled by clang
@@ -130,8 +133,8 @@ name: Build vmlinux (BTF)
 # and the LuCI apps are also published as signed apk repositories, with a
 # landing page (scripts/feed-site/) that explains how to use them. The feed
 # and the page are uploaded to two directories, so the feed holds nothing else:
-#   feed/<series>/packages/<openwrt_arch>/         dae, honk, the LuCI apps and
-#           vmlinux-btf-builtin, shared by every release of the series (25.12)
+#   feed/<series>/packages/<openwrt_arch>/         dae, honk, the LuCI apps,
+#           vmlinux-btf-builtin and honk-geodata(-none), shared by every release of the series (25.12)
 #           and by ImmortalWrt
 #   feed/<series>/kmods/<openwrt_version>/<target>/<subtarget>/
 #           vmlinux-btf, which only installs on the exact kernel of that
@@ -1207,10 +1210,12 @@ jobs:
           echo "CONFIG_PACKAGE_honk=m" >> .config
           make defconfig
 
-          # vmlinux-btf is deselected as in the dae job.
+          # vmlinux-btf is deselected as in the dae job, and honk-geodata,
+          # which the luci job builds, the same way.
           # One value for the package version and the version the binary reports
           HONK_VERSION="${HONK_VERSION}" HONK_GIT_TAG="${HONK_GIT_TAG}" \
-            make package/honk/compile V=s CONFIG_PACKAGE_vmlinux-btf=
+            make package/honk/compile V=s CONFIG_PACKAGE_vmlinux-btf= \
+            CONFIG_PACKAGE_honk-geodata= CONFIG_PACKAGE_honk-geodata-none=
 
       - name: Sign and verify the package
         run: bash "${GITHUB_WORKSPACE}/scripts/sign-packages.sh"
@@ -1254,11 +1259,11 @@ jobs:
   # 4. Architecture independent packages (PKGARCH all), which one SDK builds
   #    for every architecture: the LuCI apps, i.e. luci-lib-daeuniverse (the
   #    page both apps share, plus its translations), luci-app-dae and
-  #    luci-app-honk, and vmlinux-btf-builtin. luci.mk and its host tools come
+  #    luci-app-honk, vmlinux-btf-builtin and honk-geodata(-none). luci.mk and its host tools come
   #    from the luci and base feeds of that SDK.
   # ---------------------------------------------------------------------------
   luci:
-    name: Build the LuCI apps and vmlinux-btf-builtin
+    name: Build the LuCI apps and the empty packages
     needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -1303,7 +1308,7 @@ jobs:
           # its package tree
           ./scripts/feeds install -p luci luci-base
           ./scripts/feeds install -p local luci-lib-daeuniverse luci-app-dae luci-app-honk \
-            vmlinux-btf-builtin
+            vmlinux-btf-builtin honk-geodata
 
           make defconfig
 
@@ -1316,11 +1321,11 @@ jobs:
           # still depend on dae and honk.
           packages=(luci-lib-daeuniverse luci-app-dae luci-app-honk
             luci-i18n-daeuniverse-zh-cn luci-i18n-daeuniverse-zh-tw
-            vmlinux-btf-builtin)
+            vmlinux-btf-builtin honk-geodata honk-geodata-none)
           config=("${packages[@]/#/CONFIG_PACKAGE_}")
           make package/luci-lib-daeuniverse/compile \
             package/luci-app-dae/compile package/luci-app-honk/compile \
-            package/vmlinux-btf-builtin/compile V=s \
+            package/vmlinux-btf-builtin/compile package/honk-geodata/compile V=s \
             "${config[@]/%/=m}" \
             CONFIG_PACKAGE_dae= CONFIG_PACKAGE_honk= CONFIG_PACKAGE_vmlinux-btf=
 
@@ -1342,6 +1347,16 @@ jobs:
              ! grep -Eq '^  arch: noarch$' <<< "${info}" ||
              ! grep -Eq '^  pre-install: ' <<< "${info}"; then
             echo "::error::vmlinux-btf-builtin lacks its vmlinux-btf provide, priority, noarch or pre-install check"
+            printf '%s\n' "${info}" | sed -n '1,40p'
+            exit 1
+          fi
+
+          # The version of this provide keeps apk from picking the package by
+          # itself and from installing it next to honk-geodata
+          info="$(staging_dir/host/bin/apk --allow-untrusted adbdump \
+            "$(find bin/packages -path '*/local/*' -name 'honk-geodata-none-*.apk')")"
+          if ! grep -Eq '^ +- honk-geodata=0-r' <<< "${info}"; then
+            echo "::error::honk-geodata-none lacks its honk-geodata=0 provide"
             printf '%s\n' "${info}" | sed -n '1,40p'
             exit 1
           fi
@@ -1503,7 +1518,8 @@ jobs:
 
           Both depend on vmlinux-btf. On a kernel with its own BTF (ImmortalWrt)
           vmlinux-btf-builtin-<version>.apk, attached as well, satisfies that
-          dependency instead.
+          dependency instead. honk also depends on honk-geodata-<version>.apk,
+          attached as well, or on honk-geodata-none in its place.
 
           Both packages install an OpenWrt procd init script and a UCI
           configuration (/etc/config/dae, /etc/config/honk); the service is
@@ -1599,6 +1615,17 @@ jobs:
             fi
             ( cd dist && sha256sum "${builtin[0]#dist/}" > "${builtin[0]#dist/}.sha256" )
             files+=("${builtin[0]}" "${builtin[0]}.sha256")
+
+            # The geo data dependency of honk, and the package that leaves it out
+            geodata=(dist/honk-geodata-*.apk)
+            if [ "${#geodata[@]}" -ne 2 ]; then
+              echo "::error::Expected honk-geodata and honk-geodata-none in dist/"
+              exit 1
+            fi
+            for path in "${geodata[@]}"; do
+              ( cd dist && sha256sum "${path#dist/}" > "${path#dist/}.sha256" )
+              files+=("${path}" "${path}.sha256")
+            done
 
             # The public key that verifies the signatures of every .apk of this
             # release; it is also committed to the repository as
@@ -1713,7 +1740,7 @@ jobs:
           while IFS=$'\t' read -r arch dae honk; do
             place "dist/${dae}.apk" "${root}/packages/${arch}"
             place "dist/${honk}.apk" "${root}/packages/${arch}"
-            for noarch in dist/luci-*.apk dist/vmlinux-btf-builtin-*.apk; do
+            for noarch in dist/luci-*.apk dist/vmlinux-btf-builtin-*.apk dist/honk-geodata-*.apk; do
               place "${noarch}" "${root}/packages/${arch}"
             done
           done < <(jq -r '.[] | [.openwrt_arch, .dae_dist_name, .honk_dist_name] | @tsv' <<< "${ARCHES_JSON}")
