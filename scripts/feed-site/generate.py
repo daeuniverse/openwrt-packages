@@ -77,7 +77,10 @@ TEXT = {
 		'upgrade': 'Upgrading',
 		'upgrade_note': 'Run the commands below on the router, naming only the packages that are installed. In LuCI, you can also use <kbd>Check for updates</kbd> and then <kbd>Upgrade</kbd> under <kbd>Services</kbd> → <kbd>{app}</kbd>, or the <kbd>Updates</kbd> tab under <kbd>System</kbd> → <kbd>Software</kbd>. The service page lets you select packages, shows live background upgrade output, and reconnects after rpcd reloads. Reopening the page resumes a running job; <kbd>Close</kbd> reloads the page after success. Failed repository refreshes are warnings, so available updates remain visible.',
 		'upgrade_config': 'Upgrades retain configuration files. apk saves changed package defaults as <code>.apk-new</code> files beside modified configuration files. If apk reports <code>breaks: world[…]</code> after installation from a downloaded package, or the dialog says a selected package was not upgraded and shows an <code>apk add …@daeuniverse</code> command, see the <a href="#local-package-pin">local package pin note</a>.',
-		'geo_note': 'The <code>v2ray-geoip</code> and <code>v2ray-geosite</code> packages come from the OpenWrt packages feed and carry the data that <code>geoip:</code> and <code>geosite:</code> rules match against. Upgrading them alone restarts nothing, so the service page reloads {app} when the upgrade finishes; a reload keeps established connections. <span data-app="honk">honk also refreshes that data itself, by default once a day, and writes it into its data directory, which takes precedence over the packaged files from then on, so for honk these two packages are only the first copy. Once both files are in the data directory, <code>apk add honk-geodata-none@daeuniverse</code> removes the packages, unless dae needs them.</span>',
+		'geo_note': 'The <code>v2ray-geoip</code> and <code>v2ray-geosite</code> packages come from the OpenWrt packages feed and carry the data that <code>geoip:</code> and <code>geosite:</code> rules match against. Upgrading them alone restarts nothing, so the service page reloads {app} when the upgrade finishes; a reload keeps established connections. <span data-app="honk">honk also refreshes that data itself, by default once a day, and writes it into its data directory, which takes precedence over the packaged files from then on, so for honk these two packages are only the first copy.</span>',
+		'geo_free': 'Free the space of the packaged geo data',
+		'geo_free_check': 'honk updates the files its configuration uses into its data directory, which takes precedence over the packaged copy. List them first, and go on only if both are there; otherwise a configuration with <code>geoip:</code> or <code>geosite:</code> rules can fail to load. With another <code>global.data_dir</code>, check that directory. If <code>honk-geodata</code>, <code>v2ray-geoip</code> or <code>v2ray-geosite</code> was installed by name or from a file, also run <code>apk del honk-geodata v2ray-geoip v2ray-geosite</code> first.',
+		'geo_free_note': 'The second command removes <code>v2ray-geoip</code> and <code>v2ray-geosite</code>, about 24 MB, and later upgrades do not bring them back; they stay if dae needs them. To get the packaged copy back, run <code>apk add v2ray-geoip v2ray-geosite</code>.',
 		'start': 'Enable and start the service',
 		'start_note': 'dae and honk cannot run at the same time. Before switching services from the command line, stop the current service and set its <code>enabled</code> option to 0. <span data-app="dae">Edit <code>{conf}</code> for your network before enabling the service.</span><span data-app="honk">The default <code>{conf}</code> uses <code>br-lan</code> as the LAN interface; change it before starting if your LAN device differs. All traffic initially connects directly. After signing in to doona, add proxy nodes or subscriptions and routing rules.</span> Then start it in LuCI under <kbd>Services</kbd> → <kbd>{app}</kbd>, where the <kbd>Start at boot</kbd> switch decides whether it also starts at every boot, or run these commands on the router:',
 		'config_note': 'For configuration syntax, see the {docs}. <span data-app="honk">To open doona, visit <code>http://&lt;router LAN IP&gt;:9527/</code> from a computer on the LAN, for example <a href="http://192.168.1.1:9527/">http://192.168.1.1:9527/</a>. Use the IP address; honk refuses host names such as <code>openwrt.lan</code>. Create the administrator account on the first visit, then sign in to edit the configuration. Like LuCI, the page uses plain HTTP on the LAN; the default OpenWrt firewall keeps the port closed on WAN. See the <a href="https://daeuniverse.org/doona/">doona documentation</a> for UI instructions. Report UI problems to <a href="https://github.com/Zakkaus/doona/issues">doona</a> and engine problems to <a href="https://github.com/daeuniverse/honk/issues">honk</a>.</span>',
@@ -163,7 +166,10 @@ TEXT = {
 		'upgrade': '升级',
 		'upgrade_note': '在路由器上执行以下命令，命令中只写已安装的软件包。也可在 LuCI 的<kbd>服务</kbd> → <kbd>{app}</kbd> 中点击<kbd>检查更新</kbd>后再点击<kbd>升级</kbd>，或使用<kbd>系统</kbd> → <kbd>软件包</kbd>中的<kbd>更新</kbd>页。服务页面可选择软件包，实时显示后台升级输出，并在 rpcd 重新加载后恢复连接。重新打开页面可查看正在运行的任务；升级成功后点击<kbd>关闭</kbd>会重新加载页面。软件源刷新失败时显示警告，仍会列出可用更新。',
 		'upgrade_config': '升级会保留配置文件；软件包默认配置有变化时，新版本会以 <code>.apk-new</code> 文件保存在已修改的配置文件旁。用下载的软件包安装后，如果 apk 报告 <code>breaks: world[…]</code>，或对话框提示所选软件包未升级并显示 <code>apk add …@daeuniverse</code> 命令，请参阅<a href="#local-package-pin">本地软件包锁定说明</a>。',
-		'geo_note': '<code>v2ray-geoip</code> 与 <code>v2ray-geosite</code> 来自 OpenWrt 官方软件源，提供 <code>geoip:</code> 与 <code>geosite:</code> 规则匹配的数据。只升级这两个软件包不会重启任何服务，因此升级结束后，服务页面会重新加载 {app}；重新加载不会断开已建立的连接。<span data-app="honk">honk 也会自己更新这份数据，默认每天一次，并写入自己的数据目录；此后数据目录中的文件优先于软件包安装的文件，因此这两个软件包对 honk 只是初始副本。数据目录中已有这两个文件后，可执行 <code>apk add honk-geodata-none@daeuniverse</code> 卸载这两个软件包；dae 需要时会保留。</span>',
+		'geo_note': '<code>v2ray-geoip</code> 与 <code>v2ray-geosite</code> 来自 OpenWrt 官方软件源，提供 <code>geoip:</code> 与 <code>geosite:</code> 规则匹配的数据。只升级这两个软件包不会重启任何服务，因此升级结束后，服务页面会重新加载 {app}；重新加载不会断开已建立的连接。<span data-app="honk">honk 也会自己更新这份数据，默认每天一次，并写入自己的数据目录；此后数据目录中的文件优先于软件包安装的文件，因此这两个软件包对 honk 只是初始副本。</span>',
+		'geo_free': '卸载自带的 geo 数据，释放空间',
+		'geo_free_check': 'honk 会把配置用到的文件更新到自己的数据目录，并优先使用那里的文件。先列出这两个文件，都在才继续；否则，用到 <code>geoip:</code> 或 <code>geosite:</code> 规则的配置可能加载失败。如果改过 <code>global.data_dir</code>，请检查对应的目录。如果用名称或文件单独安装过 <code>honk-geodata</code>、<code>v2ray-geoip</code> 或 <code>v2ray-geosite</code>，还要先执行 <code>apk del honk-geodata v2ray-geoip v2ray-geosite</code>。',
+		'geo_free_note': '第二条命令会卸载 <code>v2ray-geoip</code> 与 <code>v2ray-geosite</code>，约释放 24 MB，以后升级也不会装回来；dae 需要时会保留。要装回来，执行 <code>apk add v2ray-geoip v2ray-geosite</code>。',
 		'start': '启用并启动服务',
 		'start_note': 'dae 和 honk 不能同时运行。通过命令行切换服务前，先停止当前服务，并将其 <code>enabled</code> 选项设为 0。<span data-app="dae">启用服务前，按网络环境修改 <code>{conf}</code>。</span><span data-app="honk">默认的 <code>{conf}</code> 使用 LAN 接口 <code>br-lan</code>；如果 LAN 设备不同，请先修改。初始配置让所有流量直连。登录 doona 后，添加代理节点或订阅，并配置路由规则。</span>然后在 LuCI 的<kbd>服务</kbd> → <kbd>{app}</kbd> 中启动服务，其中<kbd>开机自动启动</kbd>开关决定是否在每次开机时启动；也可在路由器上执行以下命令：',
 		'config_note': '配置语法见 {docs}。<span data-app="honk">要打开 doona，在局域网内的电脑上访问 <code>http://&lt;路由器 LAN IP&gt;:9527/</code>，例如 <a href="http://192.168.1.1:9527/">http://192.168.1.1:9527/</a>。请使用 IP 地址，honk 会拒绝 <code>openwrt.lan</code> 等主机名。首次访问时创建管理员账户，再登录编辑配置。与 LuCI 相同，该页面在局域网内使用明文 HTTP；OpenWrt 默认防火墙不会在 WAN 侧开放该端口。界面操作见 <a href="https://daeuniverse.org/zh-CN/doona/">doona 文档</a>。界面问题请向 <a href="https://github.com/Zakkaus/doona/issues">doona</a> 反馈，引擎问题请向 <a href="https://github.com/daeuniverse/honk/issues">honk</a> 反馈。</span>',
@@ -249,7 +255,10 @@ TEXT = {
 		'upgrade': '升級',
 		'upgrade_note': '在路由器上執行以下指令，指令中只寫已安裝的套件。也可在 LuCI 的<kbd>服務</kbd> → <kbd>{app}</kbd> 中點選<kbd>檢查更新</kbd>後再點選<kbd>升級</kbd>，或使用<kbd>系統</kbd> → <kbd>軟體</kbd>中的<kbd>更新</kbd>分頁。服務頁面可選擇套件，即時顯示背景升級輸出，並在 rpcd 重新載入後恢復連線。重新開啟頁面可查看正在執行的工作；升級成功後點選<kbd>關閉</kbd>會重新載入頁面。套件來源重新整理失敗時顯示警告，仍會列出可用更新。',
 		'upgrade_config': '升級會保留設定檔；套件預設設定有變更時，新版本會以 <code>.apk-new</code> 檔案儲存在已修改的設定檔旁。用下載的套件安裝後，如果 apk 回報 <code>breaks: world[…]</code>，或對話框提示所選套件未升級並顯示 <code>apk add …@daeuniverse</code> 命令，請參閱<a href="#local-package-pin">本機套件鎖定說明</a>。',
-		'geo_note': '<code>v2ray-geoip</code> 與 <code>v2ray-geosite</code> 來自 OpenWrt 官方套件來源，提供 <code>geoip:</code> 與 <code>geosite:</code> 規則比對的資料。只升級這兩個套件不會重新啟動任何服務，因此升級結束後，服務頁面會重新載入 {app}；重新載入不會中斷已建立的連線。<span data-app="honk">honk 也會自己更新這份資料，預設每天一次，並寫入自己的資料目錄；此後資料目錄中的檔案優先於套件安裝的檔案，因此這兩個套件對 honk 只是初始副本。資料目錄中已有這兩個檔案後，可執行 <code>apk add honk-geodata-none@daeuniverse</code> 移除這兩個套件；dae 需要時會保留。</span>',
+		'geo_note': '<code>v2ray-geoip</code> 與 <code>v2ray-geosite</code> 來自 OpenWrt 官方套件來源，提供 <code>geoip:</code> 與 <code>geosite:</code> 規則比對的資料。只升級這兩個套件不會重新啟動任何服務，因此升級結束後，服務頁面會重新載入 {app}；重新載入不會中斷已建立的連線。<span data-app="honk">honk 也會自己更新這份資料，預設每天一次，並寫入自己的資料目錄；此後資料目錄中的檔案優先於套件安裝的檔案，因此這兩個套件對 honk 只是初始副本。</span>',
+		'geo_free': '移除內附的 geo 資料，釋放空間',
+		'geo_free_check': 'honk 會把設定用到的檔案更新到自己的資料目錄，並優先使用那裡的檔案。先列出這兩個檔案，都在才繼續；否則，用到 <code>geoip:</code> 或 <code>geosite:</code> 規則的設定可能載入失敗。如果改過 <code>global.data_dir</code>，請檢查對應的目錄。如果用名稱或檔案單獨安裝過 <code>honk-geodata</code>、<code>v2ray-geoip</code> 或 <code>v2ray-geosite</code>，還要先執行 <code>apk del honk-geodata v2ray-geoip v2ray-geosite</code>。',
+		'geo_free_note': '第二條指令會移除 <code>v2ray-geoip</code> 與 <code>v2ray-geosite</code>，約釋放 24 MB，以後升級也不會裝回來；dae 需要時會保留。要裝回來，執行 <code>apk add v2ray-geoip v2ray-geosite</code>。',
 		'start': '啟用並啟動服務',
 		'start_note': 'dae 和 honk 不能同時執行。透過命令列切換服務前，先停止目前的服務，並將其 <code>enabled</code> 選項設為 0。<span data-app="dae">啟用服務前，依網路環境修改 <code>{conf}</code>。</span><span data-app="honk">預設的 <code>{conf}</code> 使用 LAN 介面 <code>br-lan</code>；如果 LAN 裝置不同，請先修改。初始設定讓所有流量直接連線。登入 doona 後，新增代理節點或訂閱，並設定路由規則。</span>然後在 LuCI 的<kbd>服務</kbd> → <kbd>{app}</kbd> 中啟動服務，其中<kbd>開機自動啟動</kbd>開關決定是否在每次開機時啟動；也可在路由器上執行以下指令：',
 		'config_note': '設定語法見 {docs}。<span data-app="honk">要開啟 doona，在區域網路內的電腦上前往 <code>http://&lt;路由器 LAN IP&gt;:9527/</code>，例如 <a href="http://192.168.1.1:9527/">http://192.168.1.1:9527/</a>。請使用 IP 位址，honk 會拒絕 <code>openwrt.lan</code> 等主機名稱。首次開啟時建立管理員帳號，再登入編輯設定。與 LuCI 相同，此頁面在區域網路內使用明文 HTTP；OpenWrt 預設防火牆不會在 WAN 側開放此連接埠。介面操作見 <a href="https://daeuniverse.org/zh-TW/doona/">doona 文件</a>。介面問題請向 <a href="https://github.com/Zakkaus/doona/issues">doona</a> 回報，引擎問題請向 <a href="https://github.com/daeuniverse/honk/issues">honk</a> 回報。</span>',
@@ -546,6 +555,13 @@ def guide(lang, T, builds, base):
 {per_app(lambda app: f"apk update\napk upgrade {app} luci-app-{app} luci-lib-daeuniverse \\\n  luci-i18n-daeuniverse-zh-cn luci-i18n-daeuniverse-zh-tw \\\n  v2ray-geoip v2ray-geosite")}
 <p>{T["geo_note"]}</p>
 <p>{T["upgrade_config"]}</p>
+<div data-app="honk">
+<h3>{T["geo_free"]}</h3>
+<p>{T["geo_free_check"]}</p>
+{code("ls -l /etc/honk/data/geoip.dat /etc/honk/data/geosite.dat", T)}
+{code("apk add honk-geodata-none@daeuniverse", T)}
+<p>{T["geo_free_note"]}</p>
+</div>
 
 {h2["errors"]}
 {errors}
@@ -719,6 +735,8 @@ def markdown_body(body, base):
 		if tag == 'div' and attrs.get('class') == 'code':
 			label = attrs.get('data-app') or {'openwrt': 'OpenWrt', 'immortalwrt': 'ImmortalWrt'}.get(attrs.get('data-os'))
 			return f'\n\n**{label}**{text}' if label else text
+		if tag == 'div' and 'data-app' in attrs:
+			return f'\n\n<div class="tab-variant" data-tab="{attrs["data-app"]}">\n\n{text.strip()}\n\n</div>\n\n'
 		if tag in ('p', 'table', 'caption', 'ul', 'details'):
 			anchor = f'<a id="{attrs["id"]}"></a>\n\n' if 'id' in attrs else ''
 			return '\n\n' + anchor + text.strip() + '\n\n'
